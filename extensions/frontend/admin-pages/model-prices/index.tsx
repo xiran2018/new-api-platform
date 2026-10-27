@@ -45,6 +45,7 @@ import { api } from "@/lib/api";
 import { useSystemConfigStore } from "@/stores/system-config-store";
 import { usePricingPreferencesStore } from "@/stores/pricing-preferences-store";
 import { PriceRenderer } from "../../model-prices/price-renderer";
+import { hasConfiguredPriceSpec } from "../../model-prices/price-setup";
 import type { ModelPrice, PriceSpec } from "../../model-prices/types";
 import { ModelPriceSyncDialog } from "./sync-dialog";
 import {
@@ -530,6 +531,15 @@ export function ModelPriceManagementPage() {
     [q, setQ] = useState(""),
     [filter, setFilter] = useState<"all" | "local" | "unset">("all"),
     [vendorFilter, setVendorFilter] = useState("all"),
+    [priceSetupFilter, setPriceSetupFilter] = useState<
+      | "all"
+      | "vendor-unset"
+      | "vendor-set"
+      | "actual-unset"
+      | "actual-set"
+      | "both-unset"
+      | "both-set"
+    >("all"),
     [squareVisibilityFilter, setSquareVisibilityFilter] = useState<
       "all" | "enabled" | "disabled"
     >("all"),
@@ -624,18 +634,28 @@ export function ModelPriceManagementPage() {
     () =>
       rows.filter((row) => {
         const local = row.runtimePricingRef?.source === "new-api";
-        const unset = !row.llmapiPriceSpec?.blocks?.length;
+        const vendorSet = hasConfiguredPriceSpec(row.vendorPriceSpec);
+        const actualSet = hasConfiguredPriceSpec(row.llmapiPriceSpec);
+        const priceSetupMatches =
+          priceSetupFilter === "all" ||
+          (priceSetupFilter === "vendor-unset" && !vendorSet) ||
+          (priceSetupFilter === "vendor-set" && vendorSet) ||
+          (priceSetupFilter === "actual-unset" && !actualSet) ||
+          (priceSetupFilter === "actual-set" && actualSet) ||
+          (priceSetupFilter === "both-unset" && !vendorSet && !actualSet) ||
+          (priceSetupFilter === "both-set" && vendorSet && actualSet);
         return (
           (vendorFilter === "all" || row.vendor === vendorFilter) &&
           (squareVisibilityFilter === "all" ||
             (squareVisibilityFilter === "enabled" && row.published) ||
             (squareVisibilityFilter === "disabled" && !row.published)) &&
+          priceSetupMatches &&
           (filter === "all" ||
             (filter === "local" && local) ||
-            (filter === "unset" && local && unset))
+            (filter === "unset" && local && !actualSet))
         );
       }),
-    [rows, filter, vendorFilter, squareVisibilityFilter],
+    [rows, filter, vendorFilter, priceSetupFilter, squareVisibilityFilter],
   );
   const totalPages = Math.max(1, Math.ceil(shown.length / pageSize));
   const currentPage = Math.min(page, totalPages);
@@ -645,7 +665,7 @@ export function ModelPriceManagementPage() {
   );
   useEffect(
     () => setPage(1),
-    [q, filter, vendorFilter, squareVisibilityFilter, pageSize],
+    [q, filter, vendorFilter, priceSetupFilter, squareVisibilityFilter, pageSize],
   );
   useEffect(() => {
     if (page > totalPages) setPage(totalPages);
@@ -765,6 +785,24 @@ export function ModelPriceManagementPage() {
           {[...new Set([...vendorNames, ...rows.map((row) => row.vendor)].filter(Boolean))]
             .sort((left, right) => left.localeCompare(right))
             .map((vendor) => <option value={vendor} key={vendor}>{vendor}</option>)}
+        </select>
+        <select
+          aria-label={t("Price setup status")}
+          className="h-10 rounded-md border bg-background px-3"
+          value={priceSetupFilter}
+          onChange={(event) =>
+            setPriceSetupFilter(
+              event.target.value as typeof priceSetupFilter,
+            )
+          }
+        >
+          <option value="all">{t("All price setup statuses")}</option>
+          <option value="vendor-unset">{t("Vendor price unset")}</option>
+          <option value="vendor-set">{t("Vendor price set")}</option>
+          <option value="actual-unset">{t("Actual price unset")}</option>
+          <option value="actual-set">{t("Actual price set")}</option>
+          <option value="both-unset">{t("Both prices unset")}</option>
+          <option value="both-set">{t("Both prices set")}</option>
         </select>
         <select
           aria-label={t("Model square visibility")}

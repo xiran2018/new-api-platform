@@ -496,6 +496,14 @@ Object.assign(resources.zh, {
   "All model square statuses": "全部模型广场展示状态",
   "Model square enabled": "模型广场展示：已开启",
   "Model square disabled": "模型广场展示：未开启",
+  "Price setup status": "价格设置状态",
+  "All price setup statuses": "全部价格设置状态",
+  "Vendor price unset": "原厂价格未设置",
+  "Vendor price set": "原厂价格已设置",
+  "Actual price unset": "实际价格未设置",
+  "Actual price set": "实际价格已设置",
+  "Both prices unset": "原厂价格和实际价格都未设置",
+  "Both prices set": "原厂价格和实际价格都已设置",
 });
 
 Object.assign(resources["zh-TW"], {
@@ -521,6 +529,14 @@ Object.assign(resources.fr, {
   "All model square statuses": "Tous les états d’affichage",
   "Model square enabled": "Affichage dans la galerie : activé",
   "Model square disabled": "Affichage dans la galerie : désactivé",
+  "Price setup status": "État de configuration des prix",
+  "All price setup statuses": "Tous les états de configuration des prix",
+  "Vendor price unset": "Prix fournisseur non défini",
+  "Vendor price set": "Prix fournisseur défini",
+  "Actual price unset": "Prix réel non défini",
+  "Actual price set": "Prix réel défini",
+  "Both prices unset": "Prix fournisseur et prix réel non définis",
+  "Both prices set": "Prix fournisseur et prix réel définis",
 });
 Object.assign(resources.ja, {
   "Product prices may change. Please check this page regularly for the latest pricing.":
@@ -533,6 +549,14 @@ Object.assign(resources.ja, {
   "All model square statuses": "モデル広場のすべての表示状態",
   "Model square enabled": "モデル広場に表示：オン",
   "Model square disabled": "モデル広場に表示：オフ",
+  "Price setup status": "価格設定状態",
+  "All price setup statuses": "すべての価格設定状態",
+  "Vendor price unset": "ベンダー価格未設定",
+  "Vendor price set": "ベンダー価格設定済み",
+  "Actual price unset": "実際の価格未設定",
+  "Actual price set": "実際の価格設定済み",
+  "Both prices unset": "ベンダー価格と実際の価格が未設定",
+  "Both prices set": "ベンダー価格と実際の価格が設定済み",
 });
 Object.assign(resources.ru, {
   "Product prices may change. Please check this page regularly for the latest pricing.":
@@ -545,6 +569,14 @@ Object.assign(resources.ru, {
   "All model square statuses": "Все статусы показа в каталоге",
   "Model square enabled": "Показ в каталоге: включён",
   "Model square disabled": "Показ в каталоге: выключен",
+  "Price setup status": "Статус настройки цены",
+  "All price setup statuses": "Все статусы настройки цены",
+  "Vendor price unset": "Цена поставщика не задана",
+  "Vendor price set": "Цена поставщика задана",
+  "Actual price unset": "Фактическая цена не задана",
+  "Actual price set": "Фактическая цена задана",
+  "Both prices unset": "Цена поставщика и фактическая цена не заданы",
+  "Both prices set": "Цена поставщика и фактическая цена заданы",
 });
 Object.assign(resources.vi, {
   "Product prices may change. Please check this page regularly for the latest pricing.":
@@ -557,6 +589,14 @@ Object.assign(resources.vi, {
   "All model square statuses": "Tất cả trạng thái hiển thị",
   "Model square enabled": "Hiển thị trong kho mô hình: bật",
   "Model square disabled": "Hiển thị trong kho mô hình: tắt",
+  "Price setup status": "Trạng thái thiết lập giá",
+  "All price setup statuses": "Tất cả trạng thái thiết lập giá",
+  "Vendor price unset": "Chưa thiết lập giá nhà cung cấp",
+  "Vendor price set": "Đã thiết lập giá nhà cung cấp",
+  "Actual price unset": "Chưa thiết lập giá thực tế",
+  "Actual price set": "Đã thiết lập giá thực tế",
+  "Both prices unset": "Chưa thiết lập giá nhà cung cấp và giá thực tế",
+  "Both prices set": "Đã thiết lập giá nhà cung cấp và giá thực tế",
 });
 
 Object.assign(resources.en, {
@@ -573,6 +613,14 @@ Object.assign(resources.en, {
   "All model square statuses": "All model square statuses",
   "Model square enabled": "Model square visibility: enabled",
   "Model square disabled": "Model square visibility: disabled",
+  "Price setup status": "Price setup status",
+  "All price setup statuses": "All price setup statuses",
+  "Vendor price unset": "Vendor price unset",
+  "Vendor price set": "Vendor price set",
+  "Actual price unset": "Actual price unset",
+  "Actual price set": "Actual price set",
+  "Both prices unset": "Both vendor and actual prices unset",
+  "Both prices set": "Both vendor and actual prices set",
   "Qwen3 Omni shared image/video input + three output prices":
     "Qwen3 Omni shared image/video input + three output prices",
   "Input unit price": "Input unit price",
@@ -676,6 +724,14 @@ Object.assign(resources["zh-TW"], {
   "Default tier name": "預設檔位名稱",
   "Thinking tier name": "思考模式檔位名稱",
   "Non-thinking tier name": "非思考模式檔位名稱",
+  "Price setup status": "價格設定狀態",
+  "All price setup statuses": "全部價格設定狀態",
+  "Vendor price unset": "原廠價格未設定",
+  "Vendor price set": "原廠價格已設定",
+  "Actual price unset": "實際價格未設定",
+  "Actual price set": "實際價格已設定",
+  "Both prices unset": "原廠價格和實際價格都未設定",
+  "Both prices set": "原廠價格和實際價格都已設定",
 });
 
 for (const [language, translation] of Object.entries(resources)) {
