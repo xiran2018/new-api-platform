@@ -76,6 +76,38 @@ func TestDiscoveredModelFlagsPreserveAdministratorChoice(t *testing.T) {
 	}
 }
 
+func TestResolvePlatformVendor(t *testing.T) {
+	tests := []struct {
+		name         string
+		modelName    string
+		storedVendor string
+		metadata     string
+		pricing      string
+		channel      string
+		want         string
+	}{
+		{name: "model rule identifies OpenAI", modelName: "gpt-4o", want: "OpenAI"},
+		{name: "model rule identifies Chinese vendor", modelName: "qwen-image-2.0", want: "阿里巴巴"},
+		{name: "model rule identifies video vendor", modelName: "doubao-seedream-4-5", want: "字节跳动"},
+		{name: "model rule identifies xAI", modelName: "grok-4", want: "xAI"},
+		{name: "channel rule identifies vendor when model is opaque", modelName: "vendor-model-1", channel: "xAI production", want: "xAI"},
+		{name: "unknown falls back to lower case other", modelName: "vendor-model-1", want: fallbackModelVendor},
+		{name: "explicit administrator vendor wins", modelName: "gpt-4o", storedVendor: "Internal OpenAI Alias", want: "Internal OpenAI Alias"},
+		{name: "weak stored vendor is repaired", modelName: "claude-3-7-sonnet", storedVendor: "Other", want: "Anthropic"},
+		{name: "metadata vendor wins over inference", modelName: "gpt-4o", metadata: "Acme AI", want: "Acme AI"},
+		{name: "short token does not false match", modelName: "my-o1-preview-model", want: "OpenAI"},
+		{name: "short token false positive is avoided", modelName: "video-one-model", want: fallbackModelVendor},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			got := resolvePlatformVendor(test.modelName, test.storedVendor, test.metadata, test.pricing, test.channel)
+			if got != test.want {
+				t.Fatalf("resolvePlatformVendor() = %q, want %q", got, test.want)
+			}
+		})
+	}
+}
+
 func TestSyncManagedModelFlagsCreatesMetadataForDiscoveredModel(t *testing.T) {
 	originalDB := model.DB
 	originalIsMasterNode := common.IsMasterNode

@@ -436,6 +436,6 @@ require_text "$platform_backend" "published := modelSquareVisibility[name]" \
 require_text "$platform_backend" "metadata.Insert()" \
   "enabling model-square display for a channel-discovered model is no longer persisted"
 require_text "$platform_backend" "storedVendors" "manual vendor selections must survive model synchronization"
-require_text "$platform_backend" '"display_name", "tags"' "public model metadata fields must refresh without overwriting the saved vendor"
+require_text "$platform_backend" '"display_name", "vendor", "tags"' "public model metadata fields must refresh while preserving or repairing the saved vendor"
 
 echo "Core pricing compatibility: ok"

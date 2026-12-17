@@ -156,6 +156,115 @@ func preferredModelsDevProvider(vendor string, candidates map[string]modelsDevCo
 	return best
 }
 
+const fallbackModelVendor = "other"
+
+// platformVendorRules intentionally lives outside core. The platform catalogue
+// needs a stable vendor label for channel-discovered models, while core owns
+// request routing and may change its metadata defaults independently.
+var platformVendorRules = []struct {
+	pattern string
+	vendor  string
+}{
+	{pattern: "seedance", vendor: "字节跳动"},
+	{pattern: "seedream", vendor: "字节跳动"},
+	{pattern: "seed3d", vendor: "字节跳动"},
+	{pattern: "doubao", vendor: "字节跳动"},
+	{pattern: "dall-e", vendor: "OpenAI"},
+	{pattern: "whisper", vendor: "OpenAI"},
+	{pattern: "moonshot", vendor: "Moonshot"},
+	{pattern: "deepseek", vendor: "DeepSeek"},
+	{pattern: "anthropic", vendor: "Anthropic"},
+	{pattern: "claude", vendor: "Anthropic"},
+	{pattern: "gemini", vendor: "Google"},
+	{pattern: "chatglm", vendor: "智谱"},
+	{pattern: "glm-", vendor: "智谱"},
+	{pattern: "minimax", vendor: "MiniMax"},
+	{pattern: "abab", vendor: "MiniMax"},
+	{pattern: "ernie", vendor: "百度"},
+	{pattern: "spark", vendor: "讯飞"},
+	{pattern: "hunyuan", vendor: "腾讯"},
+	{pattern: "command", vendor: "Cohere"},
+	{pattern: "@cf/", vendor: "Cloudflare"},
+	{pattern: "mistral", vendor: "Mistral"},
+	{pattern: "grok", vendor: "xAI"},
+	{pattern: "xai", vendor: "xAI"},
+	{pattern: "llama", vendor: "Meta"},
+	{pattern: "kling", vendor: "快手"},
+	{pattern: "jimeng", vendor: "即梦"},
+	{pattern: "vidu", vendor: "Vidu"},
+	{pattern: "jina", vendor: "Jina"},
+	{pattern: "qwen", vendor: "阿里巴巴"},
+	{pattern: "azure", vendor: "Microsoft"},
+	{pattern: "openai", vendor: "OpenAI"},
+	{pattern: "gpt", vendor: "OpenAI"},
+	{pattern: "o1", vendor: "OpenAI"},
+	{pattern: "o3", vendor: "OpenAI"},
+	{pattern: "o4", vendor: "OpenAI"},
+	{pattern: "360", vendor: "360"},
+	{pattern: "yi", vendor: "零一万物"},
+}
+
+func isWeakPlatformVendor(value string) bool {
+	switch strings.ToLower(strings.TrimSpace(value)) {
+	case "", "other", "others", "unknown", "unknown vendor", "upstream", "未知", "其他":
+		return true
+	default:
+		return false
+	}
+}
+
+func platformVendorPatternMatches(value, pattern string) bool {
+	value = strings.ToLower(strings.TrimSpace(value))
+	pattern = strings.ToLower(strings.TrimSpace(pattern))
+	if value == "" || pattern == "" {
+		return false
+	}
+	// Short model prefixes such as o1/o3/o4 and yi need a token boundary;
+	// otherwise an unrelated model name can be classified accidentally.
+	if len(pattern) <= 2 {
+		if value == pattern {
+			return true
+		}
+		for _, separator := range []string{"/", "-", "_", ".", ":"} {
+			if strings.HasPrefix(value, pattern+separator) || strings.Contains(value, separator+pattern+separator) || strings.HasSuffix(value, separator+pattern) {
+				return true
+			}
+		}
+		return false
+	}
+	return strings.Contains(value, pattern)
+}
+
+func inferPlatformVendor(value string) string {
+	for _, rule := range platformVendorRules {
+		if platformVendorPatternMatches(value, rule.pattern) {
+			return rule.vendor
+		}
+	}
+	return ""
+}
+
+// resolvePlatformVendor keeps an explicitly selected vendor stable, repairs
+// legacy weak values, and falls back to a deterministic "other" label when a
+// channel/model cannot be identified. channelName is only used for known
+// vendor patterns; arbitrary channel names must not become vendor labels.
+func resolvePlatformVendor(modelName, storedVendor, metadataVendor, pricingVendor, channelName string) string {
+	if !isWeakPlatformVendor(storedVendor) {
+		return strings.TrimSpace(storedVendor)
+	}
+	for _, candidate := range []string{metadataVendor, pricingVendor} {
+		if !isWeakPlatformVendor(candidate) {
+			return strings.TrimSpace(candidate)
+		}
+	}
+	for _, candidate := range []string{modelName, channelName} {
+		if vendor := inferPlatformVendor(candidate); vendor != "" {
+			return vendor
+		}
+	}
+	return fallbackModelVendor
+}
+
 func previewModelsDevPrices(c *gin.Context) {
 	request, err := http.NewRequestWithContext(c.Request.Context(), http.MethodGet, "https://models.dev/api.json", nil)
 	if err != nil {
@@ -369,6 +478,19 @@ func syncExistingModelPrices(db *gorm.DB) error {
 	if err != nil {
 		return err
 	}
+	// A model may already exist in the metadata catalogue while its vendor is
+	// still unknown. Keep known vendor signals from enabled channel names so
+	// those models can be classified without changing core metadata.
+	channelVendorByModel := make(map[string]string)
+	for _, connection := range connections {
+		name := strings.TrimSpace(connection.Model)
+		if name == "" {
+			continue
+		}
+		if vendor := inferPlatformVendor(connection.ChannelName); vendor != "" {
+			channelVendorByModel[name] = vendor
+		}
+	}
 	rows := make([]modelPriceCatalog, 0, len(models)+len(connections))
 	seen := make(map[string]struct{}, len(models)+len(connections))
 	for index, metadata := range models {
@@ -382,16 +504,13 @@ func syncExistingModelPrices(db *gorm.DB) error {
 		if vendorID == 0 {
 			vendorID = pricing.VendorID
 		}
-		vendor := vendorNames[vendorID]
-		if vendor == "" {
-			vendor = strings.TrimSpace(pricing.OwnerBy)
-		}
-		if vendor == "" {
-			vendor = "Other"
-		}
-		if storedVendor := storedVendors[name]; storedVendor != "" {
-			vendor = storedVendor
-		}
+		vendor := resolvePlatformVendor(
+			name,
+			storedVendors[name],
+			vendorNames[vendorID],
+			pricing.OwnerBy,
+			channelVendorByModel[name],
+		)
 		tagsRaw := metadata.Tags
 		if tagsRaw == "" {
 			tagsRaw = pricing.Tags
@@ -433,16 +552,13 @@ func syncExistingModelPrices(db *gorm.DB) error {
 		}
 		seen[name] = struct{}{}
 		pricing, hasPricing := pricingByName[name]
-		vendor := vendorNames[pricing.VendorID]
-		if vendor == "" {
-			vendor = strings.TrimSpace(pricing.OwnerBy)
-		}
-		if vendor == "" {
-			vendor = "Other"
-		}
-		if storedVendor := storedVendors[name]; storedVendor != "" {
-			vendor = storedVendor
-		}
+		vendor := resolvePlatformVendor(
+			name,
+			storedVendors[name],
+			vendorNames[pricing.VendorID],
+			pricing.OwnerBy,
+			connection.ChannelName,
+		)
 		tagsJSON, _ := json.Marshal(splitModelTags(pricing.Tags))
 		priceSpec := json.RawMessage(`{}`)
 		if hasPricing && configuredPricing[name] {
@@ -469,8 +585,9 @@ func syncExistingModelPrices(db *gorm.DB) error {
 		}
 		return tx.Clauses(clause.OnConflict{
 			Columns: []clause.Column{{Name: "model_key"}},
-			// Keep the manually selected vendor when metadata is synchronized.
-			DoUpdates: clause.AssignmentColumns([]string{"display_name", "tags", "llm_api_price_spec", "runtime_pricing_ref", "published", "api_enabled", "metadata_managed", "sort_order"}),
+			// The row builder preserves explicit vendor choices. Including vendor
+			// here also repairs historical empty/Other values after discovery.
+			DoUpdates: clause.AssignmentColumns([]string{"display_name", "vendor", "tags", "llm_api_price_spec", "runtime_pricing_ref", "published", "api_enabled", "metadata_managed", "sort_order"}),
 		}).CreateInBatches(rows, 200).Error
 	})
 }
