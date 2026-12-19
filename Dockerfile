@@ -1,4 +1,4 @@
-FROM oven/bun:1.4.0 AS web-builder
+FROM oven/bun:1.4.4@sha256:1d22548f177f4ff38e0c15baa3c2c46c6c2060ba2d1bc573bb4720b407548f1d AS web-builder
 
 WORKDIR /build/web
 COPY core/new-api/web/package.json core/new-api/web/bun.lock ./
@@ -10,7 +10,7 @@ COPY extensions/frontend-overrides/ ./
 COPY core/new-api/VERSION /build/VERSION
 RUN DISABLE_ESLINT_PLUGIN=true VITE_REACT_APP_VERSION="$(cat /build/VERSION)" bun run build
 
-FROM golang:1.26.1-alpine AS app-builder
+FROM golang:1.26.12-alpine AS app-builder
 
 ARG GOPROXY=https://proxy.golang.org,direct
 ENV CGO_ENABLED=0 GO111MODULE=on GOWORK=off GOEXPERIMENT=greenteagc
