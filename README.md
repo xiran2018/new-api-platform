@@ -70,6 +70,24 @@ docker version
 docker compose version
 ```
 
+### 计费与注册安全默认值
+
+生产环境建议保留以下安全设置（`docker-compose.prod.yml` 和
+`docker-compose.host-db.yml` 已提供这些默认值）：
+
+```env
+GENERATE_DEFAULT_TOKEN=false
+REGISTER_RATE_LIMIT_ENABLE=true
+REGISTER_RATE_LIMIT=5
+REGISTER_RATE_LIMIT_DURATION=3600
+```
+
+`GENERATE_DEFAULT_TOKEN=false` 表示新注册用户不会自动获得 API Token。即使显式开启，注册流程也只会创建有限额度 Token，不会给普通注册用户生成 `unlimited_quota=true` 的 Token；已有 Token 管理接口保持兼容。
+
+注册接口默认按客户端 IP 每小时最多允许 5 次，限流优先使用 Redis；如需调整，在 `.env.docker` 或 Compose 环境中修改 `REGISTER_RATE_LIMIT` 和 `REGISTER_RATE_LIMIT_DURATION`。生产环境应同时启用邮箱验证或 Turnstile，并正确配置 `TRUSTED_PROXIES`，否则无法可靠识别真实客户端 IP。
+
+收费模型请求会在发送上游前原子预扣用户钱包余额。余额不足时返回额度不足错误，不再把普通请求记成负余额欠费；请求实际结算发生额外补扣时也会再次执行余额检查。
+
 ### 方式 1：源码启动程序
 
 适用场景：开发和调试 Go/React/平台扩展源码。安装：
