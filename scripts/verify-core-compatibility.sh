@@ -43,6 +43,15 @@ realtime_price_helper="$repo_root/core/new-api/relay/helper/price.go"
 realtime_quota_service="$repo_root/core/new-api/service/quota.go"
 realtime_pricing_controller_test="$repo_root/core/new-api/controller/model_pricing_config_test.go"
 tiered_settle_test="$repo_root/core/new-api/service/tiered_settle_test.go"
+security_token_controller="$repo_root/core/new-api/controller/token.go"
+security_token_test="$repo_root/core/new-api/controller/token_test.go"
+security_quota_reserve="$repo_root/core/new-api/model/quota_reserve.go"
+security_funding_source="$repo_root/core/new-api/service/funding_source.go"
+security_billing_session="$repo_root/core/new-api/service/billing_session.go"
+security_quota_service="$repo_root/core/new-api/service/quota.go"
+security_common_init="$repo_root/core/new-api/common/init.go"
+security_env_example="$repo_root/.env.docker.example"
+security_compose="$repo_root/docker-compose.prod.yml"
 
 usage() {
   cat <<EOF
@@ -437,5 +446,47 @@ require_text "$platform_backend" "metadata.Insert()" \
   "enabling model-square display for a channel-discovered model is no longer persisted"
 require_text "$platform_backend" "storedVendors" "manual vendor selections must survive model synchronization"
 require_text "$platform_backend" '"display_name", "vendor", "tags"' "public model metadata fields must refresh while preserving or repairing the saved vendor"
+
+# Security hardening contract. These checks deliberately use stable markers so
+# an upstream merge cannot silently remove the local quota and registration
+# protections while still passing the pricing compatibility checks.
+require_text "$security_token_controller" "func validateUnlimitedQuotaPermission" \
+  "ordinary users may regain the ability to create unlimited quota tokens"
+require_text "$security_token_controller" "if !validateUnlimitedQuotaPermission(c, token.UnlimitedQuota)" \
+  "token creation/update no longer checks unlimited quota permissions"
+require_text "$security_token_test" "TestAddTokenRejectsUnlimitedQuotaForCommonUser" \
+  "the unlimited quota permission regression test was lost"
+require_text "$security_token_test" "TestUpdateTokenRejectsUnlimitedQuotaForCommonUser" \
+  "the unlimited quota update regression test was lost"
+require_text "$security_quota_reserve" "func TryReserveUserQuota" \
+  "wallet requests no longer use atomic quota reservation"
+require_text "$security_quota_reserve" "func TryReserveTokenQuota" \
+  "token requests no longer use atomic quota reservation"
+require_text "$security_funding_source" "model.TryReserveUserQuota(w.userId, amount)" \
+  "wallet pre-consumption no longer rejects insufficient balance atomically"
+require_text "$security_funding_source" "ErrInsufficientWalletQuota" \
+  "wallet insufficient-balance handling was lost"
+require_text "$security_billing_session" "ErrInsufficientWalletQuota" \
+  "billing session no longer maps wallet pre-consumption failures"
+require_text "$security_quota_service" "model.TryReserveTokenQuota(relayInfo.TokenId" \
+  "ordinary requests may bypass token quota before upstream submission"
+require_text "$security_common_init" "GENERATE_DEFAULT_TOKEN" \
+  "default-token generation configuration was lost"
+require_text "$security_common_init" "REGISTER_RATE_LIMIT_ENABLE" \
+  "registration rate-limit configuration was lost"
+require_text "$security_common_init" "CRITICAL_RATE_LIMIT_ENABLE" \
+  "critical endpoint rate-limit configuration was lost"
+require_text "$security_env_example" "GENERATE_DEFAULT_TOKEN=false" \
+  "Docker security defaults no longer disable automatic default tokens"
+require_text "$security_env_example" "REGISTER_RATE_LIMIT=1" \
+  "Docker registration rate-limit default was weakened"
+require_text "$security_env_example" "CRITICAL_RATE_LIMIT_ENABLE=true" \
+  "Docker critical endpoint rate-limit default was weakened"
+require_text "$security_compose" 'GENERATE_DEFAULT_TOKEN: ${GENERATE_DEFAULT_TOKEN:-false}' \
+  "production Compose no longer disables automatic default tokens"
+require_text "$security_compose" 'REGISTER_RATE_LIMIT_ENABLE: ${REGISTER_RATE_LIMIT_ENABLE:-true}' \
+  "production Compose lost registration rate limiting"
+require_text "$security_compose" 'CRITICAL_RATE_LIMIT_ENABLE: ${CRITICAL_RATE_LIMIT_ENABLE:-true}' \
+  "production Compose lost critical endpoint rate limiting"
 
 echo "Core pricing compatibility: ok"

@@ -2,6 +2,12 @@
 
 Use this document when `./scripts/sync-upstream.sh --merge` reports a conflict.
 
+Security hardening is documented separately in
+[`docs/security-hardening-and-upstream-sync.md`](security-hardening-and-upstream-sync.md).
+Read that document before resolving conflicts; the balance pre-consumption,
+registration protection, and unlimited-token permission checks are mandatory
+and must survive every upstream merge.
+
 ## Before resolving
 
 1. Do not resolve conflicts in `relay/`, core `controller/`, `model/`, or core database migrations for platform features.
@@ -57,3 +63,5 @@ Finally verify:
 - the update visibility switch hides the Changelog navigation item;
 - `/platform/content` requires an administrator session;
 - `platform_db` is used only for platform data.
+- `./scripts/verify-core-compatibility.sh` passes, including the security
+  hardening assertions documented above.
