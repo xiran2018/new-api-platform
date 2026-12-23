@@ -50,6 +50,8 @@ security_funding_source="$repo_root/core/new-api/service/funding_source.go"
 security_billing_session="$repo_root/core/new-api/service/billing_session.go"
 security_quota_service="$repo_root/core/new-api/service/quota.go"
 security_common_init="$repo_root/core/new-api/common/init.go"
+security_rate_limit="$repo_root/core/new-api/middleware/rate-limit.go"
+security_api_router="$repo_root/core/new-api/router/api-router.go"
 security_env_example="$repo_root/.env.docker.example"
 security_compose="$repo_root/docker-compose.prod.yml"
 
@@ -476,6 +478,10 @@ require_text "$security_common_init" "REGISTER_RATE_LIMIT_ENABLE" \
   "registration rate-limit configuration was lost"
 require_text "$security_common_init" "CRITICAL_RATE_LIMIT_ENABLE" \
   "critical endpoint rate-limit configuration was lost"
+require_text "$security_rate_limit" "func RegisterRateLimit()" \
+  "dedicated registration rate limiting middleware was lost"
+require_text "$security_api_router" 'userRoute.POST("/register", middleware.RegisterRateLimit()' \
+  "registration route no longer uses the dedicated registration rate limit"
 require_text "$security_env_example" "GENERATE_DEFAULT_TOKEN=false" \
   "Docker security defaults no longer disable automatic default tokens"
 require_text "$security_env_example" "REGISTER_RATE_LIMIT=1" \

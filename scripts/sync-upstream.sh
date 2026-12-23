@@ -195,7 +195,7 @@ verify_extensions_preserved
   cd "$core_dir/web"
   BUN_TMPDIR="$tmp_root" bun install --frozen-lockfile
   BUN_TMPDIR="$tmp_root" bun run build
-  BUN_TMPDIR="$tmp_root" bun run typecheck
+  BUN_TMPDIR="$tmp_root" bunx tsc --noEmit -p tsconfig.app.json
   BUN_TMPDIR="$tmp_root" bunx vitest run \
     src/features/pricing/lib/__tests__/billing-expression.test.ts \
     src/platform/model-prices/price-renderer.test.tsx \
