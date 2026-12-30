@@ -4,6 +4,9 @@ WORKDIR /build/web
 COPY core/new-api/web/package.json core/new-api/web/bun.lock ./
 RUN bun install --frozen-lockfile
 COPY core/new-api/web/ ./
+# The browser billing runtime shares the deterministic holiday calendar with Go.
+# Its relative import resolves to /build/pkg/billingexpr inside this stage.
+COPY core/new-api/pkg/billingexpr/ /build/pkg/billingexpr/
 COPY extensions/frontend/ ./src/platform/
 COPY extensions/frontend-routes/ ./src/routes/
 COPY extensions/frontend-overrides/ ./
