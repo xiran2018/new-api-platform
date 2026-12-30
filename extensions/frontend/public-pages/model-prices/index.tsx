@@ -238,6 +238,7 @@ export function ModelPricesPage() {
                     <PriceRenderer
                       spec={r.vendorPriceSpec}
                       timezone={r.timezone}
+                      modelName={r.modelKey}
                       pricesOnly
                       tableLayout
                       displayCurrency={r.currency}
@@ -247,6 +248,7 @@ export function ModelPricesPage() {
                     <PriceRenderer
                       spec={r.llmapiPriceSpec}
                       timezone={r.timezone}
+                      modelName={r.modelKey}
                       pricesOnly
                       tableLayout
                       displayCurrency={r.currency}

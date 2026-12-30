@@ -7,6 +7,7 @@ import { EXPRESSION_TEMPLATE_REGISTRY } from './billing-template-registry'
 import { PLATFORM_BILLING_PRESET_GROUPS } from './expression-presets'
 import {
   PriceRenderer,
+  cachePricingModeForBlocks,
   expressionPriceBlocks,
   publicPriceBlockGroups,
   publicPriceRowUnit,
@@ -269,6 +270,40 @@ describe('expression price display', () => {
     expect(JSON.stringify(rows)).not.toContain('enable_thinking')
     expect(JSON.stringify(rows)).not.toContain('param(')
     expect(JSON.stringify(rows)).not.toContain('<=')
+  })
+
+  it('uses the active backend cache mode when displaying GPT 30-minute and 12-hour prices', () => {
+    const blocks = expressionPriceBlocks(
+      'tier("base", p * 2 + c * 10 + cc * 20 + cc12h * 30)',
+    )
+
+    expect(blocks?.[0]).toMatchObject({ createCache: 20, createCache12h: 30 })
+    expect(cachePricingModeForBlocks(blocks!, 'gpt-5')).toBe('gpt')
+    expect(
+      publicPriceRows(blocks![0], false, 'gpt').map((row) => row.label),
+    ).toContain('Cache create (30m) price')
+    expect(
+      publicPriceRows(blocks![0], false, 'gpt').map((row) => row.label),
+    ).toContain('Cache create (12h) price')
+    expect(
+      publicPriceRows(
+        { createCache: 20, createCache1h: 30 },
+        false,
+        'claude',
+      ).map((row) => row.label),
+    ).toEqual(['Cache create (5m) price', 'Cache create (1h) price'])
+
+    render(
+      <PriceRenderer
+        tableLayout
+        modelName='gpt-5'
+        timezone='Asia/Shanghai'
+        spec={{ mode: 'expression', blocks: [{ baseExpression: 'tier("base", p * 2 + c * 10 + cc * 20 + cc12h * 30)' }] }}
+      />,
+    )
+
+    expect(screen.getByText('Cache create (30m) price')).toBeInTheDocument()
+    expect(screen.getByText('Cache create (12h) price')).toBeInTheDocument()
   })
 
   it('renders public expression pricing as tiered tables without raw expressions', () => {

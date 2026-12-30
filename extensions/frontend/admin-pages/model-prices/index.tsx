@@ -942,6 +942,7 @@ export function ModelPriceManagementPage() {
                       <PriceRenderer
                         spec={r.vendorPriceSpec}
                         timezone={r.timezone}
+                        modelName={r.modelKey}
                         pricesOnly
                         displayCurrency={r.currency}
                         showMarkup
@@ -956,6 +957,7 @@ export function ModelPriceManagementPage() {
                       <PriceRenderer
                         spec={r.llmapiPriceSpec}
                         timezone={r.timezone}
+                        modelName={r.modelKey}
                         compareSpec={r.vendorPriceSpec}
                         displayCurrency={r.currency}
                         showMarkup
@@ -1291,6 +1293,7 @@ export function ModelPriceManagementPage() {
                         <PriceRenderer
                           spec={{ mode: edit.pendingVendorSpec?.mode, blocks: [block] }}
                           timezone={edit.timezone}
+                          modelName={edit.modelKey}
                           displayCurrency={edit.currency}
                         />
                         <Button className="mt-3" onClick={async () => {

@@ -32,6 +32,7 @@ export type PriceBlock = {
   cache?: number | null;
   createCache?: number | null;
   createCache1h?: number | null;
+  createCache12h?: number | null;
   image?: number | null;
   imageCache?: number | null;
   imageOutput?: number | null;

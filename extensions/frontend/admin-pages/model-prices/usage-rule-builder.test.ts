@@ -218,6 +218,23 @@ describe('task usage-schema compatibility', () => {
       image_count: { type: 'number', unit: 'count' },
     })).toEqual([])
   })
+
+  it('allows fixed per-request task charges without a request usage field', () => {
+    const rules: UsageRuleSet = {
+      version: 1,
+      execution: 'task',
+      rules: [{
+        id: 'video',
+        label: 'Video',
+        conditions: [{ field: 'resolution', operator: 'eq', value: '720P' }],
+        charges: [{ meter: 'request', unit: '次', price: 0.5 }],
+      }],
+    }
+
+    expect(unsupportedTaskUsageKeys(rules, {
+      resolution: { enum: ['720P', '1080P'] },
+    })).toEqual([])
+  })
 })
 
 describe('screenshot-derived billing templates', () => {

@@ -6,6 +6,7 @@ const PRICE_FIELDS: ReadonlyArray<keyof PriceBlock> = [
   "cache",
   "createCache",
   "createCache1h",
+  "createCache12h",
   "image",
   "imageCache",
   "imageOutput",

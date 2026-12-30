@@ -4,6 +4,11 @@ import type { PricingCurrency } from "@/features/model-pricing/currency";
 import { useSystemConfigStore } from "@/stores/system-config-store";
 import { splitBillingExprAndRequestRules } from "@/features/pricing/lib/billing-expr";
 import {
+  getCachePriceLabels,
+  getCachePricingMode,
+  type CachePricingMode,
+} from "@/features/pricing/lib/cache-pricing";
+import {
   parseVisualBillingDocument,
   type VisualCondition,
   type VisualPricingNode,
@@ -44,6 +49,7 @@ const blockHasVisiblePrice = (block: PriceBlock, requestMode: boolean) =>
         block.cache,
         block.createCache,
         block.createCache1h,
+        block.createCache12h,
         block.image,
         block.imageCache,
         block.imageOutput,
@@ -63,6 +69,7 @@ export type PublicPriceRowField =
   | "cache"
   | "createCache"
   | "createCache1h"
+  | "createCache12h"
   | "image"
   | "imageCache"
   | "imageOutput"
@@ -160,6 +167,7 @@ const PRICE_ROW_FIELDS: ReadonlyArray<{
   { field: "cache", label: "Cache read price" },
   { field: "createCache", label: "Cache write price" },
   { field: "createCache1h", label: "Cache write (1h) price" },
+  { field: "createCache12h", label: "Cache write (12h) price" },
   { field: "image", label: "Image input price" },
   { field: "imageCache", label: "Image cache input price" },
   { field: "imageOutput", label: "Image output price" },
@@ -172,14 +180,44 @@ const PRICE_ROW_FIELDS: ReadonlyArray<{
   { field: "multimodalOutput", label: "Multimodal text output price" },
 ];
 
+const CACHE_PRICE_VARIABLES = {
+  createCache: { key: "cc", label: "Cache create price", shortLabel: "Cache Write" },
+  createCache1h: { key: "cc1h", label: "Cache create (1h) price", shortLabel: "Cache Write (1h)" },
+  createCache12h: { key: "cc12h", label: "Cache create (12h) price", shortLabel: "Cache Write (12h)" },
+} as const;
+
+export function cachePricingModeForBlocks(
+  blocks: readonly PriceBlock[],
+  modelName?: string,
+): CachePricingMode {
+  const variables = new Set<string>();
+  for (const block of blocks) {
+    if (hasNonZeroPrice(block.cache)) variables.add("cr");
+    if (hasNonZeroPrice(block.createCache)) variables.add("cc");
+    if (hasNonZeroPrice(block.createCache1h)) variables.add("cc1h");
+    if (hasNonZeroPrice(block.createCache12h)) variables.add("cc12h");
+  }
+  return getCachePricingMode(variables, modelName);
+}
+
+function publicPriceFieldLabel(
+  field: PublicPriceRowField,
+  cacheMode: CachePricingMode,
+  fallback: string,
+) {
+  const variable = CACHE_PRICE_VARIABLES[field as keyof typeof CACHE_PRICE_VARIABLES];
+  return variable ? getCachePriceLabels(variable, cacheMode).label : fallback;
+}
+
 /**
  * Build the price rows used by the public page. The public page never renders
  * expression source, match conditions, or notes; tier labels remain human
- * readable.
+ * readable. Cache-write labels follow the active backend pricing mode.
  */
 export function publicPriceRows(
   block: PriceBlock,
   requestMode: boolean,
+  cacheMode: CachePricingMode = "generic",
 ): PublicPriceRow[] {
   if (requestMode) {
     return hasNonZeroPrice(block.price)
@@ -189,7 +227,7 @@ export function publicPriceRows(
   return PRICE_ROW_FIELDS.flatMap(({ field, label }) => {
     const value: number | null | undefined = block[field];
     return hasNonZeroPrice(value)
-      ? [{ field, label, value }]
+      ? [{ field, label: publicPriceFieldLabel(field, cacheMode, label), value }]
       : [];
   });
 }
@@ -349,6 +387,7 @@ function visualConditionText(condition: VisualCondition): string {
   if (condition.kind === "comparison") {
     return `${condition.probe} ${condition.operator} ${condition.value}`;
   }
+  if (condition.kind === "holiday") return 'holiday("CN")';
   if (condition.kind === "not") return `!(${visualConditionText(condition.child)})`;
   return condition.children.map(visualConditionText).join(
     condition.kind === "all" ? " && " : " || ",
@@ -390,6 +429,7 @@ function visualNodeToPriceBlocks(
       case "cr": block.cache = amount; break;
       case "cc": block.createCache = amount; break;
       case "cc1h": block.createCache1h = amount; break;
+      case "cc12h": block.createCache12h = amount; break;
       case "img": block.image = amount; break;
       case "img_cr": block.imageCache = amount; break;
       case "img_o": block.imageOutput = amount; break;
@@ -438,6 +478,7 @@ function withDerivedPrices(spec?: PriceSpec): PriceSpec | undefined {
         cache: tier.cache_read_unit_cost == null ? null : tier.cache_read_unit_cost * multiplier,
         createCache: tier.cache_create_unit_cost == null ? null : tier.cache_create_unit_cost * multiplier,
         createCache1h: tier.cache_create_1h_unit_cost == null ? null : Number(tier.cache_create_1h_unit_cost) * multiplier,
+        createCache12h: tier.cache_create_12h_unit_cost == null ? null : Number(tier.cache_create_12h_unit_cost) * multiplier,
         image: tier.image_unit_cost == null ? null : tier.image_unit_cost * multiplier,
         imageCache: tier.image_cache_unit_cost == null ? null : Number(tier.image_cache_unit_cost) * multiplier,
         imageOutput: tier.image_output_unit_cost == null ? null : tier.image_output_unit_cost * multiplier,
@@ -920,6 +961,7 @@ function UsageRuleSetRenderer({
 export function PriceRenderer({
   spec,
   timezone,
+  modelName,
   compareSpec,
   pricesOnly = false,
   displayCurrency = "CNY",
@@ -929,6 +971,8 @@ export function PriceRenderer({
 }: {
   spec?: PriceSpec;
   timezone: string;
+  /** Resolve legacy cache-write labels when the stored spec only has `cc`. */
+  modelName?: string;
   compareSpec?: PriceSpec;
   pricesOnly?: boolean;
   displayCurrency?: string;
@@ -960,6 +1004,7 @@ export function PriceRenderer({
       displayedSpec?.mode === "table" ||
       blockHasVisiblePrice(block, requestMode),
   );
+  const cachePricingMode = cachePricingModeForBlocks(blocks, modelName);
   const expression =
     displayedSpec?.mode === "expression"
       ? spec?.blocks?.[0]?.baseExpression || spec?.blocks?.[0]?.note || ""
@@ -1150,7 +1195,7 @@ export function PriceRenderer({
             block: PriceBlock | undefined,
             field: PublicPriceRowField,
           ) => block
-            ? publicPriceRows(block, requestMode).find((row) => row.field === field)?.value
+            ? publicPriceRows(block, requestMode, cachePricingMode).find((row) => row.field === field)?.value
             : undefined;
           const renderPrice = (
             value: number | undefined,
@@ -1713,9 +1758,13 @@ export function PriceRenderer({
               )}
               {regularGroups.map((group, groupIndex) => {
                 const primary = group.blocks[0];
-                const rows = publicPriceRows(primary, requestMode);
+                const rows = publicPriceRows(primary, requestMode, cachePricingMode);
                 if (!rows.length) return null;
-                const comparedRows = publicPriceRows(compareGroupFor(group)?.blocks[0] || {}, requestMode);
+                const comparedRows = publicPriceRows(
+                  compareGroupFor(group)?.blocks[0] || {},
+                  requestMode,
+                  cachePricingMode,
+                );
                 const current = displayedSpec?.mode === "time" && group.blocks.some((block) => activeWindow(block, timezone));
                 const unit = primary.unit === "request" ? t("Per request") : primary.unit || "";
                 const groupLabel = groups.length === 1 && group.label.trim().toLowerCase() === "base"
@@ -1833,7 +1882,7 @@ export function PriceRenderer({
                 </span>
               )}
             </div>}
-            {((showTokenPrices && (b.input != null || b.output != null || b.cache != null || b.createCache != null || b.createCache1h != null || b.image != null || b.imageCache != null || b.imageOutput != null || b.audioInput != null || b.audioCache != null || b.audioOutput != null || b.audioDuration != null || b.videoInput != null || b.videoOutput != null || b.multimodalOutput != null)) || (showRequestPrice && b.price != null)) && (
+            {((showTokenPrices && (b.input != null || b.output != null || b.cache != null || b.createCache != null || b.createCache1h != null || b.createCache12h != null || b.image != null || b.imageCache != null || b.imageOutput != null || b.audioInput != null || b.audioCache != null || b.audioOutput != null || b.audioDuration != null || b.videoInput != null || b.videoOutput != null || b.multimodalOutput != null)) || (showRequestPrice && b.price != null)) && (
               <div className="space-y-1.5 text-sm">
                 {showTokenPrices && hasNonZeroPrice(b.input) && (
                   <div>
@@ -1860,6 +1909,7 @@ export function PriceRenderer({
                   ["cache", "Cache read price"],
                   ["createCache", "Cache write price"],
                   ["createCache1h", "Cache write (1h) price"],
+                  ["createCache12h", "Cache write (12h) price"],
                   ["image", "Image input price"],
                   ["imageCache", "Image cache input price"],
                   ["imageOutput", "Image output price"],
@@ -1872,7 +1922,7 @@ export function PriceRenderer({
                   ["multimodalOutput", "Multimodal text output price"],
                 ] as const).map(([field, label]) => {
                   const fieldUnit = publicPriceRowUnit(field, unit);
-                  return hasNonZeroPrice(b[field]) ? <div key={field}>{t(label)}: <b>{money(b[field], currency, priceFractionDigits(isAudioDurationPriceField(field)))}</b>{comparisonDelta(b[field], compared?.[field], priceFractionDigits(isAudioDurationPriceField(field)))}{fieldUnit && <span className="ml-1 text-muted-foreground">/ {fieldUnit}</span>}</div> : null;
+                  return hasNonZeroPrice(b[field]) ? <div key={field}>{t(publicPriceFieldLabel(field, cachePricingMode, label))}: <b>{money(b[field], currency, priceFractionDigits(isAudioDurationPriceField(field)))}</b>{comparisonDelta(b[field], compared?.[field], priceFractionDigits(isAudioDurationPriceField(field)))}{fieldUnit && <span className="ml-1 text-muted-foreground">/ {fieldUnit}</span>}</div> : null;
                 })}
               </div>
             )}

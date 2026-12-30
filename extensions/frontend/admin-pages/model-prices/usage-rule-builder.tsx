@@ -464,7 +464,14 @@ export function unsupportedTaskUsageKeys(
   if (!ruleSet || ruleSet.execution !== "task" || !usageSchema) return [];
   const keys = new Set([
     ...ruleSet.rules.flatMap((item) => item.conditions.map((condition) => condition.field)),
-    ...ruleSet.rules.flatMap((item) => item.charges.map((charge) => charge.meter)),
+    // `request` is a fixed per-task charge, not a usage fact. The expression
+    // serializer emits it as a literal price, so the task plugin does not need
+    // to declare a `request` usage field.
+    ...ruleSet.rules.flatMap((item) =>
+      item.charges
+        .filter((charge) => charge.meter !== "request")
+        .map((charge) => charge.meter),
+    ),
   ]);
   return [...keys].filter((key) => !usageSchema[key]).sort();
 }
