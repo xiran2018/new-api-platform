@@ -352,6 +352,28 @@ export const EXPRESSION_TEMPLATE_REGISTRY = [
       '保留旧的文本/图片输入模板；不得同时按 img_o Token 价格和换算后的每张图片价格重复收费。截图中的每张图片价格只作为图片输出 Token 数量的换算说明。',
   },
   {
+    key: 'gemini-4-live-token-pricing',
+    name: 'Gemini 4 Live token pricing',
+    group: 'multimodal',
+    purpose:
+      'Gemini 4 Live 文本、图片/视频、音频输入以及文本、音频输出按 Token 分别计价。',
+    conditionFields: [],
+    priceFields: ['p', 'img', 'vid', 'ai', 'c', 'ao'],
+    unit: '每百万对应模态 Token',
+    layout: {
+      editor:
+        '五个价格输入框：文本输入、图片/视频共享输入、音频输入、文本输出和音频输出；会话分钟价格不在此模板中设置。',
+      managementDisplay:
+        '输入价格和输出价格分组显示；图片/视频输入使用一个共享价格。',
+      publicDisplay:
+        '按文本、图片/视频、音频输入及文本/音频输出展示非零 Token 价格，不显示表达式源码。',
+    },
+    runtime:
+      '使用 p、img、vid、ai、c、ao 的实际 Token usage 结算；不把每分钟 session time 或 standby 价格伪装成 Token 价格。',
+    compatibility:
+      '适用于上游提供 Gemini 4 Live 模态 Token usage 的请求；会话时长价格需要独立 seconds meter，不能由本模板推导。',
+  },
+  {
     key: 'gemini-native-audio-text-media-input-output-simple',
     name: 'Gemini Native Audio easy setup: text/media input + text/audio output',
     group: 'multimodal',

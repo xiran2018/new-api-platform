@@ -734,6 +734,57 @@ Object.assign(resources["zh-TW"], {
   "Both prices set": "原廠價格和實際價格都已設定",
 });
 
+
+Object.assign(resources.zh, {
+  "Gemini 4 Live token pricing": "Gemini 4 Live Token 计价",
+  "Fill the text, image/video, and audio input prices, plus text and audio output prices. Session-minute prices are not included in this Token template.":
+    "填写文本、图片/视频和音频输入价格，以及文本和音频输出价格。本 Token 模板不包含按会话分钟计费的价格。",
+  "One price is applied to image and video input tokens.":
+    "同一个价格会同时应用于图片和视频输入 Token。",
+});
+Object.assign(resources["zh-TW"], {
+  "Gemini 4 Live token pricing": "Gemini 4 Live Token 計價",
+  "Fill the text, image/video, and audio input prices, plus text and audio output prices. Session-minute prices are not included in this Token template.":
+    "填寫文字、圖片/影片和音訊輸入價格，以及文字和音訊輸出價格。本 Token 模板不包含按工作階段分鐘計費的價格。",
+  "One price is applied to image and video input tokens.":
+    "同一個價格會同時套用於圖片和影片輸入 Token。",
+});
+Object.assign(resources.en, {
+  "Gemini 4 Live token pricing": "Gemini 4 Live token pricing",
+  "Fill the text, image/video, and audio input prices, plus text and audio output prices. Session-minute prices are not included in this Token template.":
+    "Fill the text, image/video, and audio input prices, plus text and audio output prices. Session-minute prices are not included in this Token template.",
+  "One price is applied to image and video input tokens.":
+    "One price is applied to image and video input tokens.",
+});
+Object.assign(resources.fr, {
+  "Gemini 4 Live token pricing": "Tarification en tokens de Gemini 4 Live",
+  "Fill the text, image/video, and audio input prices, plus text and audio output prices. Session-minute prices are not included in this Token template.":
+    "Renseignez les prix d'entrée texte, image/vidéo et audio, ainsi que les prix de sortie texte et audio. Les prix à la minute de session ne sont pas inclus dans ce modèle Token.",
+  "One price is applied to image and video input tokens.":
+    "Un seul prix s'applique aux tokens d'entrée image et vidéo.",
+});
+Object.assign(resources.ja, {
+  "Gemini 4 Live token pricing": "Gemini 4 Live トークン料金",
+  "Fill the text, image/video, and audio input prices, plus text and audio output prices. Session-minute prices are not included in this Token template.":
+    "テキスト、画像/動画、音声の入力価格と、テキストおよび音声の出力価格を入力します。この Token テンプレートにはセッション分単位の料金は含まれません。",
+  "One price is applied to image and video input tokens.":
+    "画像と動画の入力トークンに同じ価格を適用します。",
+});
+Object.assign(resources.ru, {
+  "Gemini 4 Live token pricing": "Тарификация токенов Gemini 4 Live",
+  "Fill the text, image/video, and audio input prices, plus text and audio output prices. Session-minute prices are not included in this Token template.":
+    "Укажите цены входных текстовых, графических/видеои аудиотокенов, а также цены текстового и аудиовыхода. Этот шаблон Token не включает поминутную оплату сессии.",
+  "One price is applied to image and video input tokens.":
+    "Одна цена применяется к входным токенам изображений и видео.",
+});
+Object.assign(resources.vi, {
+  "Gemini 4 Live token pricing": "Định giá token Gemini 4 Live",
+  "Fill the text, image/video, and audio input prices, plus text and audio output prices. Session-minute prices are not included in this Token template.":
+    "Nhập giá đầu vào văn bản, hình ảnh/video và âm thanh, cùng giá đầu ra văn bản và âm thanh. Mẫu Token này không bao gồm giá theo phút của phiên.",
+  "One price is applied to image and video input tokens.":
+    "Một mức giá được áp dụng cho token đầu vào hình ảnh và video.",
+});
+
 for (const [language, translation] of Object.entries(resources)) {
   const locale =
     language === "zh" ? "zhCN" : language === "zh-TW" ? "zhTW" : language;

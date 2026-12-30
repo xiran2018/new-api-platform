@@ -429,7 +429,7 @@ require_text "$model_table" "include_channel_models: true" "model management no 
 require_text "$platform_backend" "model.GetModelConnections()" "platform price management no longer includes enabled channel abilities"
 require_text "$adapter" "saveModelPricing([" "platform actual-price edits no longer use the upstream runtime-pricing API"
 require_text "$adapter" "getModelPricing([modelKey])" "platform actual-price edits no longer read back runtime pricing after save"
-require_text "$model_pricing_api" "api.patch('/api/option/model_pricing'" "the upstream runtime-pricing save endpoint changed"
+require_text "$model_pricing_api" "api.post('/api/option/model_pricing'" "the upstream runtime-pricing save endpoint changed"
 require_text "$model_table" "useModelPricing(" "model management no longer reads the shared runtime-pricing configuration"
 require_text "$platform_backend" "model.GetPricing()" "platform display prices are no longer refreshed from runtime pricing"
 require_text "$model_metadata_backend" "func GetModelSquareVisibility(names []string)" \

@@ -138,6 +138,24 @@ const SIMPLE_MODALITY_PRICING_CONFIGS: SimpleModalityPricingConfig[] = [
     ],
   },
   {
+    marker: 'gemini 4 live token pricing',
+    title: 'Gemini 4 Live token pricing',
+    description:
+      'Fill the text, image/video, and audio input prices, plus text and audio output prices. Session-minute prices are not included in this Token template.',
+    fields: [
+      { label: 'Text input', variable: 'p' },
+      {
+        label: 'Image / video input',
+        variable: 'img',
+        variables: ['img', 'vid'],
+        hint: 'One price is applied to image and video input tokens.',
+      },
+      { label: 'Audio input', variable: 'ai' },
+      { label: 'Text output', variable: 'c' },
+      { label: 'Audio output', variable: 'ao' },
+    ],
+  },
+  {
     marker: 'gemini robotics easy unified input/cache/output',
     title: 'Gemini Robotics unified input + cached input + output pricing',
     description:

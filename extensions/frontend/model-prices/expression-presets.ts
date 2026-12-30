@@ -87,7 +87,12 @@ export const PLATFORM_BILLING_PRESET_GROUPS = [
         label: 'Gemini image easy setup: shared text/image/video input + text/thinking and image output',
         expr: 'tier("Gemini image easy shared text/image/video input/output", p * 0.25 + img * 0.25 + vid * 0.25 + c * 1.50 + img_o * 30)',
       },
-      {
+          {
+        key: 'gemini-4-live-token-pricing',
+        label: 'Gemini 4 Live token pricing',
+        expr: 'tier("Gemini 4 Live token pricing", p * 0.75 + img * 1 + vid * 1 + ai * 3 + c * 4.5 + ao * 12)',
+      },
+  {
         key: 'gemini-native-audio-text-media-input-output-simple',
         label: 'Gemini Native Audio easy setup: text/media input + text/audio output',
         expr: 'tier("Gemini native audio easy text/media input/output", p * 0.50 + ai * 3 + vid * 3 + c * 2 + ao * 12)',
