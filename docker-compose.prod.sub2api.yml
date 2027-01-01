@@ -1,0 +1,20 @@
+version: "2.4"
+
+# Optional production override for routing a Sub2API deployment through the
+# existing TLS gateway. The external network must already exist, for example:
+#   sub2api-deploy_sub2api-network
+#
+# Usage:
+#   docker compose --env-file .env.docker \
+#     -f docker-compose.prod.yml -f docker-compose.prod.sub2api.yml up -d gateway
+
+services:
+  gateway:
+    networks:
+      - platform
+      - sub2api
+
+networks:
+  sub2api:
+    external: true
+    name: ${SUB2API_NETWORK:-sub2api-deploy_sub2api-network}

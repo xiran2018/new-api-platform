@@ -266,3 +266,42 @@ If a build reports DNS failures for `proxy.golang.org`, repair Docker/host DNS
 first. For systemd Docker installations, configure valid DNS servers in
 `/etc/docker/daemon.json`, restart Docker, and rerun the build. Do not remove
 locked dependencies or alter `go.sum` to work around a DNS failure.
+
+## 8. Route Sub2API through the HTTPS gateway
+
+The gateway can route exact host names to additional HTTP services while
+continuing to serve the existing homepage and `new-api` upstream. Configure
+`PLATFORM_GATEWAY_HOST_ROUTES` as a semicolon-separated list:
+
+```dotenv
+PLATFORM_GATEWAY_HOST_ROUTES=sub2api.example.com=http://sub2api:8080
+SUB2API_NETWORK=sub2api-deploy_sub2api-network
+```
+
+The route target must be reachable from the gateway container. For a separate
+Sub2API Compose project, use the optional override file so the gateway joins
+Sub2API's existing Docker network:
+
+```bash
+docker network inspect sub2api-deploy_sub2api-network >/dev/null
+
+docker compose --env-file .env.docker \
+  -f docker-compose.prod.yml \
+  -f docker-compose.prod.sub2api.yml config -q
+
+docker compose --env-file .env.docker \
+  -f docker-compose.prod.yml \
+  -f docker-compose.prod.sub2api.yml up -d --no-deps gateway
+```
+
+With DNS pointing `sub2api.example.com` to the gateway host and a certificate
+whose SAN includes that name, requests are routed as follows:
+
+```text
+https://llmapi.party/              -> new-api:7000
+https://sub2api.example.com/      -> sub2api:8080
+```
+
+The Sub2API container remains HTTP internally; TLS terminates at the gateway.
+Do not expose a second process on host port 443. Renew the gateway certificate
+before enabling the new hostname if the current certificate is expired.
